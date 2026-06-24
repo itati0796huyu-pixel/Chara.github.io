@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>即興劇キャラクター作成ゲーム：キャスト・ドラフト</title>
+  <style>
+    :root{
+      --bg:#15151a;
+      --panel:#22232b;
+      --panel2:#2b2d38;
+      --ink:#f7f4ee;
+      --muted:#c8c1b7;
+      --line:#444654;
+      --accent:#f0b86e;
+      --accent2:#8dd7c7;
+      --danger:#ff8b9a;
+      --good:#a7e6ad;
+      --warn:#ffe1a0;
+      --radius:18px;
+      --shadow:0 14px 36px rgba(0,0,0,.26);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:
+        radial-gradient(circle at 15% 0%, rgba(240,184,110,.18), transparent 35%),
+        radial-gradient(circle at 80% 6%, rgba(141,215,199,.13), transparent 34%),
+        linear-gradient(180deg,#15151a,#111116 80%);
+      color:var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height:1.65;
+    }
+    header, main{max-width:1200px;margin:auto;padding:0 18px;}
+    header{padding-top:26px;padding-bottom:10px;}
+    h1{margin:0 0 8px;font-size:clamp(1.55rem,4vw,2.55rem);letter-spacing:.04em;}
+    h2,h3{letter-spacing:.03em;}
+    .lead{color:var(--muted);max-width:930px;margin:0;}
+    .tabs{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+      margin:16px 0;
+      position:sticky;
+      top:0;
+      z-index:5;
+      padding:10px 0;
+      background:linear-gradient(to bottom,rgba(21,21,26,.98),rgba(21,21,26,.86));
+      backdrop-filter: blur(8px);
+    }
+    button,input,textarea,select{font:inherit}
+    button{
+      border:1px solid var(--line);
+      background:linear-gradient(180deg,#30323d,#252631);
+      color:var(--ink);
+      border-radius:999px;
+      padding:10px 14px;
+      cursor:pointer;
+      transition:.15s transform,.15s border-color,.15s background;
+    }
+    button:hover{transform:translateY(-1px);border-color:var(--accent);}
+    button:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+    button.primary{background:linear-gradient(180deg,#d49446,#a96a22);border-color:#ffd095;color:#17120c;font-weight:700;}
+    button.good{background:linear-gradient(180deg,#3c8f6d,#2c6c53);border-color:#9fe8cb;}
+    button.danger{background:linear-gradient(180deg,#8e3447,#682637);border-color:#ff9aaa;}
+    button.ghost{background:transparent;}
+    .tab-btn.active{background:linear-gradient(180deg,#ffd49c,#f0b86e);color:#15120d;font-weight:700;border-color:#ffe2b5;}
+    .section{display:none;}
+    .section.active{display:block;}
+    .grid{display:grid;grid-template-columns:1.08fr .92fr;gap:16px;align-items:start;}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+    .panel{
+      background:linear-gradient(180deg,rgba(34,35,43,.97),rgba(28,29,36,.97));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:16px;
+    }
+    .stage-head{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-bottom:10px;
+    }
+    .small{font-size:.9rem;color:var(--muted);}
+    .notice{
+      border:1px dashed rgba(240,184,110,.5);
+      background:rgba(240,184,110,.08);
+      color:#ffe4bd;
+      border-radius:14px;
+      padding:12px;
+      margin:10px 0;
+    }
+    .progress{
+      height:10px;
+      border:1px solid var(--line);
+      background:#12131a;
+      overflow:hidden;
+      border-radius:999px;
+      margin:12px 0 14px;
+    }
+    .progress div{height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:.22s;}
+    .pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+    .pill{
+      display:inline-flex;gap:6px;align-items:center;
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:6px 10px;
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      font-size:.92rem;
+    }
+    .pill strong{color:var(--ink)}
+    .card{
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:14px;
+      background:linear-gradient(180deg,#30323d,#242631);
+    }
+    .card .type{font-size:.8rem;color:var(--accent2);letter-spacing:.08em;}
+    .card h3{margin:0;font-size:1.08rem;line-height:1.35;}
+    .card p{margin:0;color:var(--muted);}
+    .tagrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;}
+    .tag{
+      display:inline-block;
+      border:1px solid rgba(141,215,199,.36);
+      background:rgba(141,215,199,.08);
+      color:#cef7ee;
+      padding:3px 7px;
+      border-radius:999px;
+      font-size:.78rem;
+    }
+    .card button{width:100%;margin-top:10px;}
+    .formrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+    label{display:block;color:var(--muted);font-size:.88rem;margin:0 0 4px;}
+    input,textarea,select{
+      width:100%;
+      border:1px solid var(--line);
+      background:#15161d;
+      color:var(--ink);
+      border-radius:12px;
+      padding:10px 11px;
+      outline:none;
+    }
+    textarea{min-height:88px;resize:vertical;}
+    input:focus,textarea:focus,select:focus{border-color:var(--accent);}
+    .sheet{
+      white-space:pre-wrap;
+      background:#15161d;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:12px;
+      max-height:620px;
+      overflow:auto;
+      color:#fbf5ec;
+    }
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+    .cast-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;}
+    .cast-card{
+      background:linear-gradient(180deg,#2b2d38,#20212a);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:13px;
+    }
+    .cast-card h3{margin:.1rem 0 .2rem;}
+    .cast-card .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+    .statbar{
+      display:grid;
+      grid-template-columns:72px 1fr 28px;
+      align-items:center;
+      gap:8px;
+      margin:5px 0;
+      color:var(--muted);
+      font-size:.86rem;
+    }
+    .bar{height:7px;background:#12131a;border:1px solid var(--line);border-radius:999px;overflow:hidden;}
+    .bar div{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));}
+    .rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;}
+    details{
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:10px 12px;
+      background:#181922;
+      margin:10px 0;
+    }
+    summary{cursor:pointer;color:#ffe0b5;font-weight:700;}
+    table{width:100%;border-collapse:collapse;font-size:.92rem;}
+    th,td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top;text-align:left;}
+    th{color:#ffe0b5;background:rgba(255,255,255,.03);}
+    .candidate-list{display:grid;gap:8px;}
+    .candidate-item{
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:9px;
+      background:#15161d;
+    }
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:18px;
+      transform:translateX(-50%);
+      background:#0f1016;
+      border:1px solid var(--accent);
+      color:var(--ink);
+      padding:10px 14px;
+      border-radius:999px;
+      box-shadow:var(--shadow);
+      opacity:0;
+      pointer-events:none;
+      transition:.2s;
+      z-index:30;
+    }
+    .toast.show{opacity:1;bottom:28px;}
+    @media(max-width:880px){
+      .grid,.grid3,.formrow{grid-template-columns:1fr;}
+      .tabs{position:static;}
+      .card{min-height:auto;}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>即興劇キャラクター作成ゲーム：キャスト・ドラフト</h1>
+  <p class="lead">
+    1〜8人の即興劇・声劇・キャラ練習で使うための配役作成ゲームです。各項目で3枚の候補から1枚を選び、
+    人が想像しやすく、共感しやすく、演じやすいキャラクターを作ります。
+    同じセッション内では、同じ項目の候補が基本的に被らないドラフト制です。
+  </p>
+</header>
+
+<main>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="play">作成ゲーム</button>
+    <button class="tab-btn" data-tab="cast">配役一覧</button>
+    <button class="tab-btn" data-tab="rules">ルール</button>
+    <button class="tab-btn" data-tab="candidates">候補一覧</button>
+    <button class="tab-btn" data-tab="data">保存・出力</button>
+  </nav>
+
+  <section id="play" class="section active">
+    <div class="grid">
+      <div class="panel">
+        <div class="stage-head">
+          <div>
+            <h2 id="stageTitle">セッション開始</h2>
+            <div class="small" id="stageHelp">人数を選んで開始してください。</div>
+          </div>
+          <div>
+            <label for="playerCount">人数</label>
+            <select id="playerCount">
+              <option value="1">1人</option>
+              <option value="2">2人</option>
+              <option value="3">3人</option>
+              <option value="4">4人</option>
+              <option value="5">5人</option>
+              <option value="6" selected>6人</option>
+              <option value="7">7人</option>
+              <option value="8">8人</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="primary" id="startBtn">新しい配役セッションを開始</button>
+          <button id="resumeBtn">保存中のセッションを読み込み</button>
+        </div>
+
+        <div class="pills">
+          <span class="pill">作成中 <strong id="charNoView">-</strong></span>
+          <span class="pill">項目 <strong id="stageNoView">-</strong></span>
+          <span class="pill">振り直し券 <strong id="rerollView">-</strong></span>
+          <span class="pill">完成人数 <strong id="doneView">0</strong></span>
+        </div>
+
+        <div class="progress"><div id="progressBar"></div></div>
+
+        <div class="controls">
+          <button id="rerollBtn" disabled>3枚を振り直す：券-1</button>
+          <button id="randomPickBtn" disabled>迷ったので1枚選ぶ</button>
+          <button id="finishNowBtn" disabled>現在のキャラを確定</button>
+        </div>
+
+        <div id="hand" class="grid3">
+          <div class="notice" style="grid-column:1/-1">
+            このゲームでは「役割」「欲求」「弱点」「話し方」などを順番に選びます。
+            複数人で遊ぶ場合、1人ずつ作成していくと配役が被りにくくなります。
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel">
+        <h2>現在の配役シート</h2>
+        <div class="formrow">
+          <div>
+            <label for="actorName">演者名</label>
+            <input id="actorName" placeholder="例：田中さん / PL1" />
+          </div>
+          <div>
+            <label for="charName">キャラクター名</label>
+            <input id="charName" placeholder="未定でもOK" />
+          </div>
+        </div>
+        <div>
+          <label for="freeMemo">自由メモ</label>
+          <textarea id="freeMemo" placeholder="見た目、年齢、舞台設定、関係性など"></textarea>
+        </div>
+        <div class="controls">
+          <button id="copyCurrentBtn" disabled>現在のシートをコピー</button>
+          <button id="saveDraftBtn" disabled>途中保存</button>
+        </div>
+        <div id="currentStats"></div>
+        <div class="sheet" id="sheetView">まだ配役は作成されていません。</div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="cast" class="section">
+    <div class="panel">
+      <div class="stage-head">
+        <div>
+          <h2>完成した配役一覧</h2>
+          <p class="small">即興劇の開始前に、この一覧を全員で確認してください。</p>
+        </div>
+        <div class="controls">
+          <button id="copyAllBtn">全員分コピー</button>
+          <button id="clearSessionBtn" class="danger">セッション削除</button>
+        </div>
+      </div>
+      <div id="castList" class="cast-list"></div>
+    </div>
+  </section>
+
+  <section id="rules" class="section">
+    <div class="panel">
+      <h2>ルール</h2>
+      <div class="rules-grid">
+        <div class="notice">
+          <strong>目的</strong><br>
+          即興劇で使いやすい配役を、短時間で作る。奇抜さより「人が想像できる」「演じやすい」「他人と絡める」ことを優先する。
+        </div>
+        <div class="notice">
+          <strong>人数</strong><br>
+          1〜8人。1人用ならソロ即興・キャラ練習に使い、複数人なら1人ずつ配役を作成する。全員分が完成したら、配役一覧をコピーして共有する。
+        </div>
+        <div class="notice">
+          <strong>3択ルール</strong><br>
+          各項目で候補が3枚出る。1枚を選ぶ。迷った場合は「迷ったので1枚選ぶ」でランダム採用できる。
+        </div>
+        <div class="notice">
+          <strong>振り直し</strong><br>
+          1キャラクターにつき振り直し券は3枚。使うと、その項目の3枚を引き直す。
+        </div>
+        <div class="notice">
+          <strong>被り防止</strong><br>
+          同じセッション内では、同じ項目の同じ候補は基本的に再登場しない。
+        </div>
+        <div class="notice">
+          <strong>完成条件</strong><br>
+          全10項目を選ぶと完成。完成キャラは配役一覧に追加される。
+        </div>
+      </div>
+
+      <h3>作成項目</h3>
+      <table>
+        <thead><tr><th>順番</th><th>項目</th><th>意味</th></tr></thead>
+        <tbody id="rulesStageTable"></tbody>
+      </table>
+
+      <h3>演技メーター</h3>
+      <table>
+        <thead><tr><th>メーター</th><th>意味</th></tr></thead>
+        <tbody>
+          <tr><td>主導性</td><td>自分から場を動かす力。高いほど提案・決断・介入がしやすい。</td></tr>
+          <tr><td>共感性</td><td>相手の感情を拾う力。高いほど受けの芝居や支える芝居がしやすい。</td></tr>
+          <tr><td>緊張感</td><td>不安・葛藤・警戒の強さ。高いほどドラマの火種になりやすい。</td></tr>
+          <tr><td>柔軟性</td><td>変化を受け入れる力。高いほど即興で展開に乗りやすい。</td></tr>
+          <tr><td>親しみ</td><td>観客や他演者から理解されやすい雰囲気。高いほど共感を得やすい。</td></tr>
+          <tr><td>クセ</td><td>記憶に残る特徴。高いほど目立つが、やりすぎると芝居が偏る。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="candidates" class="section">
+    <div class="panel">
+      <h2>候補一覧</h2>
+      <p class="small">各項目20候補。セッション中は、この中から3枚ずつ提示されます。</p>
+      <div id="candidateList"></div>
+    </div>
+  </section>
+
+  <section id="data" class="section">
+    <div class="grid">
+      <div class="panel">
+        <h2>出力</h2>
+        <p class="small">現在の配役セッションをJSONでバックアップできます。</p>
+        <div class="controls">
+          <button id="exportBtn">JSONを書き出す</button>
+          <button id="downloadBtn">JSONファイル保存</button>
+        </div>
+        <textarea id="exportBox" placeholder="ここにJSONが出ます"></textarea>
+      </div>
+      <div class="panel">
+        <h2>読み込み</h2>
+        <p class="small">出力したJSONを貼り付けて復元できます。</p>
+        <textarea id="importBox" placeholder="ここにJSONを貼り付け"></textarea>
+        <div class="controls">
+          <button class="good" id="importBtn">読み込む</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast">OK</div>
+
+<script>
+const STORAGE_KEY = "cast_draft_session_v1";
+
+const stages = [
+  {key:"role", label:"劇中ポジション", help:"この人物が集団の中でどんな役回りを担うか。"},
+  {key:"face", label:"第一印象", help:"初めて見た人が受ける印象。わかりやすさの軸。"},
+  {key:"want", label:"本当に欲しいもの", help:"即興中に行動する理由。キャラのエンジン。"},
+  {key:"fear", label:"不安・弱さ", help:"共感される欠け。反応や葛藤の原因。"},
+  {key:"relation", label:"人との距離感", help:"他キャラとどう接するか。会話の方向性。"},
+  {key:"speech", label:"話し方", help:"演者がすぐ使える声・言葉の癖。"},
+  {key:"habit", label:"行動癖", help:"黙っている時にもキャラが見える仕草。"},
+  {key:"switch", label:"変化のスイッチ", help:"この条件が来ると感情や態度が動く。"},
+  {key:"secret", label:"抱えている事情", help:"重くしすぎない秘密。芝居に奥行きを出す。"},
+  {key:"hook", label:"絡み方フック", help:"他キャラと関係を作るための実用フック。"}
+];
+
+const pools = {
+role:[
+  card("role","まとめ役","場を整理しようとする。混乱すると、つい進行係になってしまう。",["整理","責任感"],{lead:2,empathy:1,tension:0,flex:0,warm:1,quirk:0},"困ったら『一旦、順番に話そう』と言う。"),
+  card("role","新入り","まだ場に慣れていない。だからこそ、素朴な疑問で空気を変えられる。",["新鮮","質問"],{lead:-1,empathy:1,tension:1,flex:2,warm:1,quirk:0},"わからないことを素直に聞く。"),
+  card("role","元エース","昔は中心人物だった。今は少しだけ自信を失っている。",["過去","プライド"],{lead:1,empathy:0,tension:2,flex:-1,warm:0,quirk:1},"過去の成功に触れられると反応する。"),
+  card("role","世話焼き","誰かの面倒を見ることで自分の居場所を作る。",["保護","生活感"],{lead:1,empathy:2,tension:0,flex:0,warm:2,quirk:0},"飲み物、椅子、体調など細部を気にする。"),
+  card("role","空気を読む人","衝突を避けるのが得意。だが本音を後回しにしがち。",["調整","我慢"],{lead:-1,empathy:2,tension:1,flex:1,warm:1,quirk:0},"誰かの表情を見て発言を変える。"),
+  card("role","空気を壊す人","悪気なく核心を言う。停滞した場を動かす爆弾役。",["核心","破壊"],{lead:2,empathy:-1,tension:2,flex:0,warm:0,quirk:2},"『それ、言っちゃダメなやつ？』と踏み込む。"),
+  card("role","聞き役","自分の話は少ないが、相手の本音を引き出す。",["傾聴","受け"],{lead:-1,empathy:3,tension:0,flex:1,warm:2,quirk:0},"短い相槌で相手を進ませる。"),
+  card("role","現実派","夢や理想に流されず、条件とリスクを見る。",["現実","判断"],{lead:1,empathy:-1,tension:1,flex:-1,warm:0,quirk:0},"お金、時間、責任の話を出す。"),
+  card("role","理想家","まだ良くできると信じている。諦めの空気に弱い。",["理想","希望"],{lead:1,empathy:1,tension:1,flex:1,warm:2,quirk:0},"『でも、まだできることはある』と言う。"),
+  card("role","観察者","一歩引いて全員を見ている。最後に重要な一言を言う。",["観察","距離"],{lead:0,empathy:1,tension:1,flex:1,warm:0,quirk:1},"場の違和感を拾う。"),
+  card("role","ムードメーカー","軽さで場を救う。重い話になると冗談に逃げる。",["明るさ","逃避"],{lead:1,empathy:1,tension:-1,flex:1,warm:2,quirk:1},"冗談を言った後に一瞬だけ真顔になる。"),
+  card("role","トラブルの中心","本人が動くと事件が増える。だが物語は進む。",["事件","巻き込み"],{lead:2,empathy:0,tension:2,flex:1,warm:0,quirk:2},"偶然や勘で場を荒らす。"),
+  card("role","影の努力家","成果より準備で支える。認められると少し困る。",["努力","裏方"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"誰も見ていない仕事をしている。"),
+  card("role","疑い役","簡単には信じない。嘘やごまかしを見逃さない。",["疑念","確認"],{lead:1,empathy:-1,tension:2,flex:-1,warm:-1,quirk:1},"『それ、根拠は？』と聞く。"),
+  card("role","仲裁役","対立した相手同士の間に立つ。自分の傷は後回し。",["仲裁","板挟み"],{lead:1,empathy:2,tension:1,flex:1,warm:2,quirk:0},"両方の言い分を一度肯定する。"),
+  card("role","巻き込まれ役","本当は平穏がいいのに、なぜか中心に呼ばれる。",["平穏","巻き込まれ"],{lead:-1,empathy:1,tension:1,flex:2,warm:1,quirk:1},"『なんで私が？』から動き出す。"),
+  card("role","責任を背負う人","自分のせいでなくても引き受けてしまう。",["責任","背負う"],{lead:2,empathy:1,tension:2,flex:-1,warm:1,quirk:0},"失敗時に最初に謝る。"),
+  card("role","自由人","ルールより気分で動く。閉じた場に風穴を開ける。",["自由","直感"],{lead:1,empathy:0,tension:0,flex:3,warm:1,quirk:2},"急に別の提案をする。"),
+  card("role","慎重な補佐","前に出るより支える。だが見落としには強い。",["補佐","慎重"],{lead:-1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"主役の抜けを静かに補う。"),
+  card("role","場違いな客人","本来ここにいるはずがない。だからこそ新しい視点を持つ。",["異物","視点"],{lead:0,empathy:0,tension:2,flex:1,warm:0,quirk:2},"常識の違いで会話をずらす。")
+],
+face:[
+  card("face","親しみやすい","話しかけやすい。深刻な話もやわらかく受け止める。",["柔和","安心"],{lead:0,empathy:2,tension:-1,flex:1,warm:3,quirk:0},"目線を合わせてうなずく。"),
+  card("face","しっかり者","準備がよく、周囲から頼られやすい。",["堅実","信頼"],{lead:2,empathy:1,tension:0,flex:-1,warm:1,quirk:0},"持ち物や予定を確認する。"),
+  card("face","少し不器用","悪い人ではないが、言葉や態度がぎこちない。",["不器用","素直"],{lead:-1,empathy:1,tension:1,flex:0,warm:1,quirk:1},"言い直しが多い。"),
+  card("face","明るい","場を軽くする。落ち込んでいる時ほど無理に笑う。",["明るさ","無理"],{lead:1,empathy:1,tension:0,flex:1,warm:2,quirk:1},"笑顔を作るタイミングを意識する。"),
+  card("face","落ち着いている","感情をすぐ外に出さない。周囲には大人に見える。",["冷静","静か"],{lead:0,empathy:0,tension:0,flex:0,warm:0,quirk:0},"声を低め、動きを少なめにする。"),
+  card("face","人懐っこい","距離を詰めるのが早い。拒まれると意外に傷つく。",["距離近い","愛嬌"],{lead:1,empathy:1,tension:0,flex:1,warm:2,quirk:1},"名前を早めに呼ぶ。"),
+  card("face","近寄りがたい","悪気はないが、緊張感をまとっている。",["緊張","壁"],{lead:0,empathy:-1,tension:2,flex:-1,warm:-1,quirk:1},"腕を組む、視線を外す。"),
+  card("face","真面目","冗談より責任を優先する。融通が利かない時がある。",["誠実","硬さ"],{lead:1,empathy:0,tension:1,flex:-2,warm:0,quirk:0},"言葉を選びすぎる。"),
+  card("face","軽そう","本気に見られにくい。実は人の反応をよく見ている。",["軽さ","観察"],{lead:1,empathy:1,tension:-1,flex:1,warm:1,quirk:1},"軽い返事から始める。"),
+  card("face","頼れそう","困った時に声をかけられるタイプ。弱音は隠す。",["頼もしさ","我慢"],{lead:2,empathy:1,tension:1,flex:0,warm:1,quirk:0},"姿勢を安定させる。"),
+  card("face","控えめ","前に出ないが、見ていないわけではない。",["控えめ","観察"],{lead:-2,empathy:1,tension:0,flex:1,warm:1,quirk:0},"小さめの声で重要なことを言う。"),
+  card("face","気が強い","言い切る力がある。謝るのは少し苦手。",["強気","意地"],{lead:2,empathy:-1,tension:1,flex:-1,warm:0,quirk:1},"語尾を強くする。"),
+  card("face","優しそう","相手を否定しない雰囲気。怒る時ほど静かになる。",["優しさ","静怒"],{lead:0,empathy:2,tension:0,flex:0,warm:2,quirk:0},"否定の前に一度受け止める。"),
+  card("face","疲れている","頑張っているが、少し限界が見えている。",["疲労","限界"],{lead:-1,empathy:1,tension:2,flex:-1,warm:0,quirk:1},"息を吐く、目元を押さえる。"),
+  card("face","余裕がある","焦りを見せない。だが予定外には弱いかもしれない。",["余裕","演技"],{lead:1,empathy:0,tension:0,flex:0,warm:1,quirk:1},"間を取って話す。"),
+  card("face","隠し事がありそう","普通に振る舞うほど、どこか引っかかる。",["秘密","違和感"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:2},"質問に一拍遅れる。"),
+  card("face","まっすぐ","思ったことが顔に出る。嘘が下手。",["素直","直線"],{lead:1,empathy:1,tension:0,flex:1,warm:2,quirk:0},"感情を隠さず出す。"),
+  card("face","理屈っぽい","感情より説明を優先する。納得すると素直。",["理屈","説明"],{lead:0,empathy:-1,tension:1,flex:-1,warm:0,quirk:1},"『つまり』を使う。"),
+  card("face","気配り上手","相手の不便に早く気づく。自分の希望は言いにくい。",["気配り","遠慮"],{lead:0,empathy:2,tension:0,flex:1,warm:2,quirk:0},"相手の荷物や表情に触れる。"),
+  card("face","普通っぽい","目立たないが、観客が自分を重ねやすい。",["日常","共感"],{lead:0,empathy:1,tension:0,flex:1,warm:2,quirk:-1},"大きく作りすぎず、生活感を出す。")
+],
+want:[
+  card("want","認められたい","自分の頑張りを誰かに見てほしい。",["承認","努力"],{lead:1,empathy:0,tension:1,flex:0,warm:1,quirk:0},"褒められると少し動揺する。"),
+  card("want","誰かの役に立ちたい","必要とされることで自分の価値を感じる。",["貢献","居場所"],{lead:0,empathy:2,tension:0,flex:0,warm:2,quirk:0},"『私にできることある？』と聞く。"),
+  card("want","自由になりたい","決められた役割や期待から抜け出したい。",["自由","脱出"],{lead:1,empathy:0,tension:1,flex:2,warm:0,quirk:1},"選択肢を増やそうとする。"),
+  card("want","仲直りしたい","関係を戻したいが、素直に謝るのが難しい。",["修復","後悔"],{lead:0,empathy:2,tension:2,flex:0,warm:1,quirk:0},"遠回しに相手を気遣う。"),
+  card("want","本音で話したい","建前に疲れている。誰かに本心を見せたい。",["本音","解放"],{lead:1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"『正直に言うと』を使う。"),
+  card("want","平穏に過ごしたい","波風を避けたい。だが事件に巻き込まれやすい。",["平穏","回避"],{lead:-1,empathy:1,tension:0,flex:1,warm:1,quirk:0},"危険な話題から逃がそうとする。"),
+  card("want","大切な人を守りたい","守る対象がいると強くなる。過保護にもなる。",["保護","大切"],{lead:2,empathy:1,tension:2,flex:-1,warm:1,quirk:0},"危険の前に立つ。"),
+  card("want","自分を変えたい","今のままでは嫌だと思っている。小さな挑戦を探す。",["変化","挑戦"],{lead:0,empathy:1,tension:1,flex:2,warm:1,quirk:0},"普段ならしない選択をしてみる。"),
+  card("want","過去を清算したい","終わったことに区切りをつけたい。",["過去","清算"],{lead:1,empathy:0,tension:2,flex:0,warm:0,quirk:0},"昔の話題に反応する。"),
+  card("want","選ばれたい","誰かにとって特別な一人になりたい。",["特別","不安"],{lead:0,empathy:1,tension:2,flex:0,warm:1,quirk:1},"他人との比較に敏感。"),
+  card("want","正しさを証明したい","自分の判断が間違っていないと示したい。",["正しさ","証明"],{lead:2,empathy:-1,tension:2,flex:-1,warm:0,quirk:0},"議論になると引きにくい。"),
+  card("want","楽しい時間を続けたい","終わりや変化を怖がって、場を軽くしようとする。",["楽しさ","継続"],{lead:1,empathy:1,tension:0,flex:1,warm:2,quirk:1},"重い話を明るく包む。"),
+  card("want","本当の居場所が欲しい","どこかに所属したいが、馴染みきれない。",["居場所","孤独"],{lead:-1,empathy:2,tension:1,flex:1,warm:1,quirk:0},"誘われると嬉しいのに戸惑う。"),
+  card("want","許されたい","過去の言動に罪悪感がある。謝る機会を探している。",["許し","罪悪感"],{lead:0,empathy:1,tension:3,flex:0,warm:0,quirk:0},"謝罪の言葉を飲み込む。"),
+  card("want","頼られすぎたくない","期待に応えたいが、全部背負うのは苦しい。",["限界","自立"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"頼まれると断れないが表情が曇る。"),
+  card("want","誰かを驚かせたい","自分の新しい一面を見せたい。",["驚き","変身"],{lead:1,empathy:0,tension:0,flex:2,warm:1,quirk:1},"準備していた一手を出す。"),
+  card("want","ちゃんと別れたい","曖昧な終わりではなく、言葉を交わして終わりたい。",["別れ","決着"],{lead:1,empathy:1,tension:2,flex:0,warm:0,quirk:0},"最後の確認を求める。"),
+  card("want","安心したい","不安が強く、確かなものを欲しがっている。",["安心","確認"],{lead:-1,empathy:1,tension:1,flex:-1,warm:1,quirk:0},"何度も確認する。"),
+  card("want","自分で決めたい","他人に決められることを嫌う。失敗しても自分の選択にしたい。",["自立","選択"],{lead:2,empathy:0,tension:1,flex:1,warm:0,quirk:0},"『それは私が決める』と言う。"),
+  card("want","誰かの嘘を暴きたい","納得できない違和感を抱えている。",["真実","疑い"],{lead:1,empathy:-1,tension:2,flex:0,warm:-1,quirk:0},"質問を重ねて矛盾を探す。")
+],
+fear:[
+  card("fear","嫌われるのが怖い","拒絶を避けるため、言いたいことを飲み込みやすい。",["拒絶","我慢"],{lead:-1,empathy:2,tension:2,flex:0,warm:1,quirk:0},"本音の前に相手の反応を見る。"),
+  card("fear","役に立てないのが怖い","無力だと思われることに敏感。",["無力感","焦り"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"手伝いを探し続ける。"),
+  card("fear","置いていかれるのが怖い","変化や成長についていけない不安がある。",["置去り","焦燥"],{lead:-1,empathy:1,tension:2,flex:-1,warm:1,quirk:0},"仲間外れに反応する。"),
+  card("fear","失敗が怖い","始める前に結果を考えすぎる。",["失敗","慎重"],{lead:-1,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"準備や確認に逃げる。"),
+  card("fear","本音を見られるのが怖い","明るくても冷静でも、核心を避ける。",["本音","防衛"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:1},"質問を質問で返す。"),
+  card("fear","迷惑をかけるのが怖い","頼る前に一人で抱え込む。",["遠慮","抱え込み"],{lead:-1,empathy:2,tension:1,flex:0,warm:1,quirk:0},"『大丈夫』を多用する。"),
+  card("fear","変わってしまうのが怖い","今の関係や自分が失われることに不安がある。",["変化","保存"],{lead:0,empathy:1,tension:2,flex:-2,warm:1,quirk:0},"昔と今を比べる。"),
+  card("fear","馬鹿にされるのが怖い","強がりや理屈で自分を守る。",["羞恥","強がり"],{lead:1,empathy:-1,tension:2,flex:-1,warm:0,quirk:1},"先に皮肉を言う。"),
+  card("fear","大事な人を失うのが怖い","近い相手ほど束縛したくなる。",["喪失","執着"],{lead:1,empathy:1,tension:3,flex:-1,warm:0,quirk:0},"危険から遠ざけようとする。"),
+  card("fear","選ばれないのが怖い","比較されると平静を失いやすい。",["比較","不安"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"誰が選ばれたかを気にする。"),
+  card("fear","怒られるのが怖い","反射的に謝る。衝突を避ける。",["叱責","萎縮"],{lead:-2,empathy:1,tension:2,flex:0,warm:1,quirk:0},"謝罪から話し始める。"),
+  card("fear","期待されるのが怖い","期待に応えられない未来を先に想像する。",["期待","重圧"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"褒められると否定する。"),
+  card("fear","静かな空気が怖い","沈黙になると余計なことを言ってしまう。",["沈黙","焦り"],{lead:1,empathy:0,tension:1,flex:1,warm:1,quirk:1},"間を埋める。"),
+  card("fear","自分だけ本気なのが怖い","温度差に敏感。茶化されると傷つく。",["本気","温度差"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"軽く扱われると黙る。"),
+  card("fear","謝るタイミングを逃している","謝りたいが、今さら感に縛られている。",["後悔","遅れ"],{lead:-1,empathy:1,tension:2,flex:0,warm:0,quirk:0},"話題を遠回りに戻す。"),
+  card("fear","頼ると負けだと思っている","助けてほしいのに強がる。",["強がり","孤立"],{lead:1,empathy:-1,tension:2,flex:-1,warm:0,quirk:0},"できると言い張る。"),
+  card("fear","自分の普通さが怖い","特別でなければ価値がないと思いがち。",["普通","劣等感"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:1},"目立つ人に反応する。"),
+  card("fear","感情的になるのが怖い","冷静でいようとして、限界で崩れる。",["抑制","感情"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"声量を抑える。"),
+  card("fear","誰にも必要とされないのが怖い","必要とされる仕事を自分から探す。",["必要","孤独"],{lead:0,empathy:1,tension:2,flex:0,warm:1,quirk:0},"役割を確認する。"),
+  card("fear","選んだ責任を取るのが怖い","決断を先延ばしにしやすい。",["決断","責任"],{lead:-1,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"誰かの意見を求める。")
+],
+relation:[
+  card("relation","すぐ助けようとする","相手の問題に入り込みやすい。境界線が少し薄い。",["介入","世話"],{lead:1,empathy:2,tension:0,flex:0,warm:2,quirk:0},"手を出す前に一言確認するか迷う。"),
+  card("relation","一歩引いて見る","感情的な場面でも観察する。冷たく見える時がある。",["距離","観察"],{lead:0,empathy:0,tension:1,flex:1,warm:-1,quirk:1},"少し遅れて発言する。"),
+  card("relation","相手に合わせる","衝突を避けて相手のテンポに寄せる。",["同調","遠慮"],{lead:-1,empathy:2,tension:0,flex:2,warm:1,quirk:0},"相手の言葉を繰り返す。"),
+  card("relation","つい競争する","会話でも行動でも勝ち負けにしてしまう。",["競争","意地"],{lead:2,empathy:-1,tension:2,flex:0,warm:0,quirk:1},"張り合う。"),
+  card("relation","冗談で距離を取る","深刻な感情を笑いに変えてしまう。",["冗談","防衛"],{lead:1,empathy:0,tension:0,flex:1,warm:1,quirk:1},"本音の直前で茶化す。"),
+  card("relation","質問で近づく","相手を知りたい。自分のことは後回し。",["質問","関心"],{lead:0,empathy:2,tension:0,flex:1,warm:1,quirk:0},"『それ、いつから？』と聞く。"),
+  card("relation","先に謝る","場を荒らさないために自分が折れる。",["謝罪","回避"],{lead:-1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"反射的に謝る。"),
+  card("relation","結論を急ぐ","曖昧な関係や話し合いが苦手。",["結論","焦り"],{lead:2,empathy:-1,tension:1,flex:-1,warm:0,quirk:0},"『で、どうする？』を早めに言う。"),
+  card("relation","相手の良さを見つける","人の長所に気づきやすい。悪意に鈍いこともある。",["肯定","長所"],{lead:0,empathy:2,tension:-1,flex:1,warm:3,quirk:0},"小さなことを褒める。"),
+  card("relation","疑ってから信じる","最初は距離を置くが、一度信じると深い。",["警戒","信頼"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"確認してから態度を緩める。"),
+  card("relation","自分から頼れない","助けるのは得意だが、助けを求めるのが下手。",["自立","不器用"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"頼まれる前に動く。"),
+  card("relation","距離が近い","親密さを早く作れる。相手の領域に入りすぎることも。",["親密","近い"],{lead:1,empathy:1,tension:0,flex:1,warm:2,quirk:1},"肩書きより名前で呼ぶ。"),
+  card("relation","距離が遠い","礼儀正しいが踏み込まない。踏み込まれると固まる。",["礼儀","遠い"],{lead:0,empathy:0,tension:1,flex:-1,warm:0,quirk:0},"敬語や丁寧な呼び方を崩さない。"),
+  card("relation","面倒を見る代わりに支配する","相手のためと言いながら選択を奪いがち。",["保護","支配"],{lead:2,empathy:1,tension:2,flex:-1,warm:0,quirk:1},"良かれと思って決める。"),
+  card("relation","相手を立てる","自分が前に出るより、相手が輝くように動く。",["補助","尊重"],{lead:-1,empathy:2,tension:0,flex:1,warm:2,quirk:0},"相手に選択を渡す。"),
+  card("relation","正論で押す","間違いを見過ごせない。相手の感情を置き去りにすることも。",["正論","圧"],{lead:2,empathy:-2,tension:2,flex:-1,warm:-1,quirk:0},"『それは違う』を恐れない。"),
+  card("relation","感情で動く","理屈より気持ちを優先する。熱量で場を動かせる。",["感情","熱"],{lead:1,empathy:1,tension:2,flex:1,warm:1,quirk:1},"胸の内をそのまま出す。"),
+  card("relation","相手の変化を怖がる","今の関係を保ちたがる。成長を喜びきれない。",["変化恐れ","執着"],{lead:0,empathy:1,tension:2,flex:-2,warm:0,quirk:0},"昔の呼び方にこだわる。"),
+  card("relation","秘密を共有したがる","二人だけの情報で距離を縮めようとする。",["秘密","共有"],{lead:1,empathy:1,tension:1,flex:0,warm:1,quirk:1},"小声で話す。"),
+  card("relation","相手を放っておけない","困っている人を見ると関係なく関わる。",["お節介","行動"],{lead:1,empathy:2,tension:0,flex:1,warm:2,quirk:0},"見て見ぬふりができない。")
+],
+speech:[
+  card("speech","丁寧に話す","柔らかく聞こえるが、譲らない時は譲らない。",["丁寧","安定"],{lead:0,empathy:1,tension:0,flex:0,warm:1,quirk:0},"語尾を丁寧に。怒る時ほど静かに。"),
+  card("speech","短く言い切る","無駄が少ない。感情が読みにくい。",["短文","断定"],{lead:1,empathy:-1,tension:1,flex:-1,warm:-1,quirk:0},"一文を短くする。"),
+  card("speech","よく笑って話す","場は明るくなるが、本気が伝わりにくい。",["笑い","軽さ"],{lead:1,empathy:1,tension:-1,flex:1,warm:2,quirk:1},"笑った後に本音を混ぜる。"),
+  card("speech","確認しながら話す","相手に配慮するが、自信なさげにも見える。",["確認","配慮"],{lead:-1,empathy:2,tension:0,flex:1,warm:1,quirk:0},"『合ってる？』『大丈夫？』を使う。"),
+  card("speech","理屈で話す","感情を説明に変換する。説得は得意。",["理屈","説明"],{lead:1,empathy:-1,tension:1,flex:-1,warm:0,quirk:0},"理由を三つ並べる。"),
+  card("speech","感情が先に出る","言葉より声の温度が先に伝わる。",["感情","率直"],{lead:1,empathy:1,tension:2,flex:1,warm:1,quirk:1},"声色を大きく変える。"),
+  card("speech","遠回しに話す","直接言えない本音を比喩や例えに逃がす。",["遠回し","本音"],{lead:-1,empathy:1,tension:1,flex:0,warm:0,quirk:1},"本題に入る前置きを長くする。"),
+  card("speech","相手を名前で呼ぶ","名前を呼ぶことで距離を作る。親密にも圧にもなる。",["名前","距離"],{lead:1,empathy:1,tension:0,flex:0,warm:1,quirk:0},"大事な台詞で名前を呼ぶ。"),
+  card("speech","敬語が崩れる","普段は丁寧。動揺すると素が出る。",["敬語","動揺"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:1},"感情が動いた時だけ口調を崩す。"),
+  card("speech","皮肉を混ぜる","本音を守るために少し棘を入れる。",["皮肉","防衛"],{lead:1,empathy:-1,tension:1,flex:0,warm:0,quirk:1},"褒め言葉にも少し棘を入れる。"),
+  card("speech","独り言が多い","考えが口に漏れる。観客に内面が伝わりやすい。",["独白","内面"],{lead:0,empathy:1,tension:0,flex:1,warm:1,quirk:1},"小さく本音を漏らす。"),
+  card("speech","相槌が多い","聞いている安心感がある。自分の意見は遅れて出る。",["相槌","傾聴"],{lead:-1,empathy:2,tension:0,flex:1,warm:2,quirk:0},"相手の最後の言葉を受ける。"),
+  card("speech","勢いで話す","考えるより先に口が動く。場を進めやすい。",["勢い","即断"],{lead:2,empathy:0,tension:1,flex:2,warm:1,quirk:1},"言いながら考える。"),
+  card("speech","静かに核心を言う","声は大きくないが、重要な言葉を置く。",["静か","核心"],{lead:0,empathy:1,tension:1,flex:0,warm:0,quirk:0},"一拍置いてから短く言う。"),
+  card("speech","言い訳から入る","自分を守ってから本題に入る。",["言い訳","防御"],{lead:-1,empathy:0,tension:1,flex:0,warm:0,quirk:1},"『別に、そういう意味じゃなくて』を使う。"),
+  card("speech","褒めてから否定する","相手を傷つけないように気を遣いすぎる。",["配慮","否定"],{lead:0,empathy:2,tension:0,flex:0,warm:1,quirk:0},"『いいと思う。でも』を使う。"),
+  card("speech","質問で返す","答えたくない時、相手にボールを戻す。",["質問","回避"],{lead:0,empathy:0,tension:1,flex:1,warm:0,quirk:1},"核心に質問で返す。"),
+  card("speech","昔話を混ぜる","今の話を過去の記憶とつなげる。",["記憶","回想"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:1},"『昔もこういうことがあって』を使う。"),
+  card("speech","大丈夫を多用する","大丈夫ではない時ほど大丈夫と言う。",["我慢","合図"],{lead:-1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"『大丈夫』の言い方を変える。"),
+  card("speech","結論を最後にする","話しながら心を整理する。聞き手が入り込みやすい。",["整理","遅い結論"],{lead:0,empathy:1,tension:0,flex:1,warm:1,quirk:0},"前置きから本音へ進む。")
+],
+habit:[
+  card("habit","手元をいじる","落ち着かない時、ペンや服の袖を触る。",["手癖","不安"],{lead:0,empathy:0,tension:1,flex:0,warm:0,quirk:1},"沈黙時の芝居に使う。"),
+  card("habit","相手の目を見る","まっすぐ向き合う。時に圧になる。",["視線","真剣"],{lead:1,empathy:1,tension:1,flex:0,warm:0,quirk:0},"大事な台詞で視線を外さない。"),
+  card("habit","目をそらす","本音や弱さに触れられると視線が逃げる。",["視線","回避"],{lead:-1,empathy:0,tension:1,flex:0,warm:0,quirk:0},"嘘や照れで使う。"),
+  card("habit","メモを取る","情報を整理したがる。感情も言葉にしたがる。",["メモ","整理"],{lead:0,empathy:0,tension:0,flex:0,warm:0,quirk:1},"重要語を復唱する。"),
+  card("habit","すぐ席を立つ","感情が動くと身体が先に反応する。",["行動","落着かなさ"],{lead:1,empathy:0,tension:1,flex:1,warm:0,quirk:1},"考える時に歩く。"),
+  card("habit","飲み物を勧める","会話の前に場を整えようとする。",["生活感","気遣い"],{lead:0,empathy:2,tension:-1,flex:0,warm:2,quirk:0},"気まずい時ほど勧める。"),
+  card("habit","笑ってごまかす","困ると笑う。笑顔が本音の隠れ場所。",["笑顔","防衛"],{lead:0,empathy:0,tension:0,flex:1,warm:1,quirk:1},"笑顔が消える瞬間を作る。"),
+  card("habit","言葉を飲み込む","言いかけてやめる。周囲に余白を作れる。",["沈黙","我慢"],{lead:-1,empathy:1,tension:1,flex:0,warm:0,quirk:0},"途中で止める台詞を作る。"),
+  card("habit","人の表情を確認する","言葉より反応を見る。",["観察","気配り"],{lead:0,empathy:2,tension:0,flex:1,warm:1,quirk:0},"話す相手以外も見る。"),
+  card("habit","腕を組む","自分を守る姿勢。考えているようにも見える。",["防御","思考"],{lead:0,empathy:-1,tension:1,flex:-1,warm:-1,quirk:0},"反論前に組む。"),
+  card("habit","すぐ謝る","衝突を避ける反射。謝りすぎて本心が隠れる。",["謝罪","反射"],{lead:-1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"謝罪の種類を使い分ける。"),
+  card("habit","相手の言葉を繰り返す","理解しようとしている。時に圧にもなる。",["反復","確認"],{lead:0,empathy:2,tension:0,flex:1,warm:1,quirk:0},"大事な単語だけ繰り返す。"),
+  card("habit","時計を見る","時間や期限を気にしている。焦りを出しやすい。",["時間","焦り"],{lead:0,empathy:0,tension:1,flex:-1,warm:0,quirk:1},"締切の空気を作る。"),
+  card("habit","荷物を整える","場を去る準備にも、落ち着く儀式にもなる。",["整理","逃避"],{lead:0,empathy:0,tension:1,flex:0,warm:0,quirk:1},"別れや逃げの前兆にする。"),
+  card("habit","小さく拍手する","誰かの成功を見逃さない。少し独特。",["称賛","癖"],{lead:0,empathy:2,tension:-1,flex:1,warm:2,quirk:1},"場をやわらかくする。"),
+  card("habit","距離を測るように座る","近づきたいが近づきすぎたくない。",["距離","警戒"],{lead:0,empathy:0,tension:1,flex:0,warm:0,quirk:1},"座る位置で関係を見せる。"),
+  card("habit","相手の名前を確認する","名前を大事にする。間違えられるのも気にする。",["名前","尊重"],{lead:0,empathy:1,tension:0,flex:0,warm:1,quirk:1},"呼び方を会話にする。"),
+  card("habit","深呼吸する","感情を抑えるための習慣。限界の合図にもなる。",["呼吸","抑制"],{lead:0,empathy:0,tension:1,flex:0,warm:0,quirk:0},"怒る前に息を吸う。"),
+  card("habit","髪や襟を直す","自分を整えることで不安を隠す。",["身だしなみ","不安"],{lead:0,empathy:0,tension:1,flex:0,warm:0,quirk:1},"動揺のサインにする。"),
+  card("habit","一歩だけ近づく","本気になると距離が縮まる。",["接近","本気"],{lead:1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"告白や対立の前に使う。")
+],
+switch:[
+  card("switch","誰かが泣いた時","慰める、怒る、黙るなど反応を大きく変える。",["涙","反応"],{lead:1,empathy:2,tension:1,flex:0,warm:1,quirk:0},"涙を見たら普段の態度を崩す。"),
+  card("switch","昔の話が出た時","過去に引っ張られる。懐かしさか後悔が出る。",["過去","記憶"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"声の温度を変える。"),
+  card("switch","嘘をつかれた時","許せない、または見抜いてしまう。",["嘘","不信"],{lead:1,empathy:-1,tension:2,flex:-1,warm:-1,quirk:0},"問い詰めるか黙る。"),
+  card("switch","誰かが諦めた時","普段以上に食い下がる。",["諦め","希望"],{lead:2,empathy:1,tension:1,flex:0,warm:1,quirk:0},"『まだ終わってない』を使う。"),
+  card("switch","自分だけ外された時","平気なふりをしながら傷つく。",["疎外","傷"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"一歩遅れて反応する。"),
+  card("switch","誰かが無理をした時","見過ごせず止める。自分の無理には鈍い。",["無理","保護"],{lead:1,empathy:2,tension:1,flex:0,warm:1,quirk:0},"止める言葉を強める。"),
+  card("switch","感謝された時","嬉しいのに受け取り方がわからない。",["感謝","照れ"],{lead:0,empathy:1,tension:0,flex:0,warm:2,quirk:1},"目をそらす、話題を変える。"),
+  card("switch","責められた時","反論するか、全部背負うかに偏る。",["責任","防衛"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"謝るか言い返すか決めて演じる。"),
+  card("switch","約束という言葉を聞いた時","守りたい気持ちと怖さが同時に出る。",["約束","重さ"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"約束の重みを確認する。"),
+  card("switch","自分の名前を呼ばれた時","役割ではなく個人として見られて動揺する。",["名前","個人"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"呼ばれ方で態度を変える。"),
+  card("switch","沈黙が続いた時","耐えられず喋る、または核心を言う。",["沈黙","圧"],{lead:1,empathy:0,tension:1,flex:0,warm:0,quirk:1},"間を怖がる。"),
+  card("switch","誰かが去ろうとした時","引き止めるか、引き止められないかで揺れる。",["別れ","未練"],{lead:1,empathy:1,tension:2,flex:0,warm:0,quirk:0},"出口を見る相手に反応する。"),
+  card("switch","弱い人が責められた時","普段より強く前に出る。",["庇護","正義"],{lead:2,empathy:2,tension:1,flex:0,warm:1,quirk:0},"庇う位置に立つ。"),
+  card("switch","自分の努力が見られた時","誇らしいが、恥ずかしくもある。",["努力","照れ"],{lead:0,empathy:1,tension:0,flex:0,warm:1,quirk:0},"褒め言葉を否定する。"),
+  card("switch","予定が崩れた時","焦り、怒り、または急に強くなる。",["予定外","焦り"],{lead:1,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"段取りを立て直そうとする。"),
+  card("switch","誰かが笑ってくれた時","安心して少しだけ素になる。",["笑顔","安心"],{lead:0,empathy:1,tension:-1,flex:1,warm:2,quirk:0},"表情を緩める。"),
+  card("switch","比較された時","平気なふりが崩れる。",["比較","劣等感"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"言葉が少し鋭くなる。"),
+  card("switch","選択を迫られた時","本音と責任が衝突する。",["選択","責任"],{lead:1,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"結論前の沈黙を作る。"),
+  card("switch","誰かに頼られた時","嬉しさと重さが同時に来る。",["信頼","重圧"],{lead:1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"引き受ける前に一瞬止まる。"),
+  card("switch","自分の居場所を否定された時","強く傷つき、反撃するか黙る。",["居場所","否定"],{lead:1,empathy:0,tension:3,flex:-1,warm:0,quirk:0},"場所や所属の話に敏感になる。")
+],
+secret:[
+  card("secret","本当は辞めようとしている","続ける理由より、去る理由の方が増えている。",["離脱","迷い"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"別れを匂わせる。"),
+  card("secret","誰かに借りがある","過去に助けられた恩を返せていない。",["恩義","未返済"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"特定の相手にだけ甘い。"),
+  card("secret","一度だけ裏切ったことがある","大きな悪意ではなく、弱さからの裏切り。",["裏切り","罪悪感"],{lead:0,empathy:0,tension:3,flex:0,warm:0,quirk:0},"責められる前に守りに入る。"),
+  card("secret","夢を諦めたふりをしている","本当はまだ捨てきれていない。",["夢","未練"],{lead:0,empathy:1,tension:1,flex:1,warm:1,quirk:0},"夢の話題で声が変わる。"),
+  card("secret","誰かを羨ましく思っている","尊敬と嫉妬が混ざっている。",["嫉妬","尊敬"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"褒める言葉が少し苦い。"),
+  card("secret","家族のことで悩んでいる","外では普通に振る舞うが、私生活に問題がある。",["家庭","生活"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"連絡や帰宅時間を気にする。"),
+  card("secret","自分だけ知らないことがある","周囲が隠している気配に気づき始めている。",["疎外","疑念"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"会話の間を疑う。"),
+  card("secret","実はかなり無理をしている","体力、気力、時間のどれかが限界に近い。",["限界","我慢"],{lead:-1,empathy:1,tension:2,flex:-1,warm:0,quirk:0},"大丈夫と言いながら崩れる。"),
+  card("secret","謝れなかった相手がいる","今の人間関係にも影を落としている。",["謝罪","過去"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"似た状況に強く反応する。"),
+  card("secret","大切なものを失くした","物でも人でも信頼でもよい。探している。",["喪失","探索"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"何かを探す仕草をする。"),
+  card("secret","誰かの期待を演じている","本当の自分より、求められる姿を優先してきた。",["演技","期待"],{lead:0,empathy:1,tension:2,flex:-1,warm:0,quirk:1},"役割名で呼ばれると固まる。"),
+  card("secret","本当は一人が怖い","自立して見えるが、孤独に弱い。",["孤独","強がり"],{lead:0,empathy:1,tension:2,flex:0,warm:1,quirk:0},"別れ際に引き止めたそうにする。"),
+  card("secret","昔の失敗を隠している","今の判断が、その失敗を避けるために偏っている。",["失敗","隠し事"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"似た選択を避ける。"),
+  card("secret","誰かに嘘をついている","悪意ではなく、守るためか逃げるための嘘。",["嘘","保護"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:0},"質問に一拍置く。"),
+  card("secret","本当は怒っている","穏やかにしているが、納得していない。",["怒り","抑制"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"丁寧な言葉ほど冷たくする。"),
+  card("secret","誰かのために残っている","自分の意思だけではなく、誰かのためにそこにいる。",["献身","理由"],{lead:0,empathy:2,tension:1,flex:0,warm:1,quirk:0},"去る選択に迷う。"),
+  card("secret","本当の目的が別にある","表向きの理由と、本当の目的が違う。",["目的","裏"],{lead:1,empathy:0,tension:2,flex:0,warm:0,quirk:1},"話を本題から逸らす。"),
+  card("secret","自信があるふりをしている","本当は失敗や比較を恐れている。",["虚勢","不安"],{lead:1,empathy:0,tension:2,flex:0,warm:0,quirk:0},"強い言葉の後に不安が漏れる。"),
+  card("secret","誰かを許せていない","もう終わったと言いながら、心は終わっていない。",["未許可","わだかまり"],{lead:0,empathy:0,tension:2,flex:-1,warm:0,quirk:0},"相手の名前に反応する。"),
+  card("secret","大事な約束を守れていない","守りたい気持ちはあるが、まだ果たせていない。",["約束","未完"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"約束を軽く扱われると怒る。")
+],
+hook:[
+  card("hook","誰かの相談相手になる","他人の悩みを受け止めることで自然に絡める。",["相談","受け"],{lead:0,empathy:2,tension:0,flex:1,warm:2,quirk:0},"まず相手の話を聞く。"),
+  card("hook","誰かに助けを求める","弱みを見せることで関係を作る。",["依頼","弱み"],{lead:-1,empathy:1,tension:1,flex:1,warm:1,quirk:0},"苦手なことを明かす。"),
+  card("hook","誰かの秘密に気づく","問い詰めるか守るかで関係が生まれる。",["秘密","観察"],{lead:1,empathy:0,tension:2,flex:0,warm:0,quirk:0},"気づいたことをすぐ言わない。"),
+  card("hook","誰かと昔からの知り合い","過去の呼び方や空気で関係を一瞬で作れる。",["旧知","過去"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"昔の呼び名を使う。"),
+  card("hook","誰かに憧れている","尊敬・嫉妬・緊張が出せる。",["憧れ","距離"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"相手の言葉を重く受け取る。"),
+  card("hook","誰かを心配している","相手の異変を入口に会話できる。",["心配","接近"],{lead:0,empathy:2,tension:0,flex:1,warm:2,quirk:0},"『最近どう？』から始める。"),
+  card("hook","誰かと意見が対立する","即興の対立役として動きやすい。",["対立","議論"],{lead:2,empathy:-1,tension:2,flex:-1,warm:0,quirk:0},"意見は否定しても人格は否定しない。"),
+  card("hook","誰かを庇う","守る相手を作ると動きが明確になる。",["庇護","行動"],{lead:1,empathy:2,tension:1,flex:0,warm:1,quirk:0},"相手の前に立つ。"),
+  card("hook","誰かに借りを返したい","過去の恩を理由に行動できる。",["恩返し","目的"],{lead:0,empathy:1,tension:1,flex:0,warm:1,quirk:0},"相手が断っても手伝う。"),
+  card("hook","誰かを疑っている","会話に緊張感を作れる。",["疑念","探り"],{lead:1,empathy:-1,tension:2,flex:0,warm:-1,quirk:0},"質問を重ねる。"),
+  card("hook","誰かと同じ目的を持つ","協力関係を作りやすい。",["協力","目的"],{lead:1,empathy:1,tension:0,flex:1,warm:1,quirk:0},"同じゴールを確認する。"),
+  card("hook","誰かと同じ失敗を抱える","共感と反発の両方を作れる。",["共鳴","失敗"],{lead:0,empathy:2,tension:1,flex:0,warm:1,quirk:0},"相手の痛みをわかってしまう。"),
+  card("hook","誰かの代わりをしている","本人ではなく代役としている負い目がある。",["代役","不安"],{lead:0,empathy:0,tension:2,flex:0,warm:0,quirk:1},"比べられると反応する。"),
+  card("hook","誰かに謝りたい","謝罪を目標にシーンへ入れる。",["謝罪","修復"],{lead:0,empathy:1,tension:2,flex:0,warm:0,quirk:0},"謝るタイミングを探す。"),
+  card("hook","誰かを笑わせたい","重い場面でも関係を温められる。",["笑い","救い"],{lead:1,empathy:1,tension:-1,flex:1,warm:2,quirk:1},"相手だけに向けた冗談を言う。"),
+  card("hook","誰かに本音を言わせたい","相手の壁を崩す役になれる。",["本音","促し"],{lead:1,empathy:1,tension:1,flex:0,warm:1,quirk:0},"逃げ道を塞ぎすぎない。"),
+  card("hook","誰かから逃げている","追う側・追われる側の関係を作れる。",["逃避","未解決"],{lead:-1,empathy:0,tension:2,flex:1,warm:0,quirk:1},"視線を避ける。"),
+  card("hook","誰かに選んでほしい","承認や恋愛に限らず、特別扱いの欲求を出せる。",["選択","承認"],{lead:0,empathy:1,tension:2,flex:0,warm:1,quirk:0},"他の人との扱いの差を見る。"),
+  card("hook","誰かの背中を押す","相手の決断を助ける役になれる。",["応援","決断"],{lead:1,empathy:2,tension:0,flex:1,warm:2,quirk:0},"最後は相手に選ばせる。"),
+  card("hook","誰かと一緒に嘘をつく","共犯関係で一気に距離を作れる。",["共犯","秘密"],{lead:1,empathy:1,tension:2,flex:1,warm:0,quirk:1},"目配せや合図を使う。")
+]
+};
+
+function card(type,title,text,tags,mods,tip){
+  return {id:type+"_"+title, type,title,text,tags,mods,tip};
+}
+
+let session = null;
+let current = null;
+
+const $ = id => document.getElementById(id);
+
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+    btn.classList.add("active");
+    $(btn.dataset.tab).classList.add("active");
+    if(btn.dataset.tab==="cast") renderCast();
+  });
+});
+
+$("startBtn").addEventListener("click", startSession);
+$("resumeBtn").addEventListener("click", resumeSession);
+$("rerollBtn").addEventListener("click", rerollHand);
+$("randomPickBtn").addEventListener("click", randomPick);
+$("finishNowBtn").addEventListener("click", finishCharacter);
+$("copyCurrentBtn").addEventListener("click",()=>copyText(sheetFor(current)));
+$("saveDraftBtn").addEventListener("click",saveSession);
+$("copyAllBtn").addEventListener("click",copyAll);
+$("clearSessionBtn").addEventListener("click",clearSession);
+$("exportBtn").addEventListener("click",exportJson);
+$("downloadBtn").addEventListener("click",downloadJson);
+$("importBtn").addEventListener("click",importJson);
+
+["actorName","charName","freeMemo"].forEach(id=>{
+  $(id).addEventListener("input",()=>{
+    if(!current) return;
+    current.actorName = $("actorName").value;
+    current.charName = $("charName").value;
+    current.memo = $("freeMemo").value;
+    updateSheet();
+  });
+});
+
+function startSession(){
+  const count = Number($("playerCount").value);
+  session = {
+    id:"session_"+Date.now(),
+    count,
+    index:0,
+    characters:[],
+    used:{},
+    createdAt:new Date().toISOString()
+  };
+  stages.forEach(s=>session.used[s.key]=[]);
+  startCharacter();
+  saveSession();
+  toast("セッション開始");
+}
+
+function resumeSession(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return toast("保存中のセッションがありません");
+    const data = JSON.parse(raw);
+    session = data.session;
+    current = data.current;
+    if(current){
+      $("actorName").value=current.actorName||"";
+      $("charName").value=current.charName||"";
+      $("freeMemo").value=current.memo||"";
+    }else if(session && session.characters.length < session.count){
+      startCharacter();
+    }
+    updateUI();
+    renderCast();
+    toast("読み込みました");
+  }catch(e){
+    toast("読み込みに失敗しました");
+  }
+}
+
+function startCharacter(){
+  if(!session) return;
+  current = {
+    id:"char_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+    no:session.characters.length+1,
+    stageIndex:0,
+    rerolls:3,
+    actorName:"",
+    charName:randomName(),
+    memo:"",
+    picks:{},
+    stats:{lead:5,empathy:5,tension:5,flex:5,warm:5,quirk:5},
+    hand:[]
+  };
+  $("actorName").value="";
+  $("charName").value=current.charName;
+  $("freeMemo").value="";
+  dealHand();
+  updateUI();
+}
+
+function randomName(){
+  const family = ["佐倉","水瀬","高梨","朝倉","三浦","宮野","藤代","成瀬","白石","雨野","小鳥遊","七瀬","橘","東雲","森野","神崎","日向","久世","青柳","北原"];
+  const given = ["春","葵","蓮","真琴","陽菜","悠","凪","灯","伊織","結","奏","遥","湊","澪","司","晴","千尋","優","律","紬"];
+  return sample(family)+" "+sample(given);
+}
+
+function currentStage(){
+  if(!current) return null;
+  return stages[current.stageIndex] || null;
+}
+
+function dealHand(){
+  const st = currentStage();
+  if(!st) return;
+  const used = new Set(session.used[st.key] || []);
+  let available = pools[st.key].filter(c=>!used.has(c.id));
+  if(available.length < 3) available = pools[st.key].slice();
+  current.hand = shuffle(available).slice(0,3);
+}
+
+function rerollHand(){
+  if(!current || current.rerolls<=0) return;
+  current.rerolls--;
+  const oldIds = new Set(current.hand.map(c=>c.id));
+  const st = currentStage();
+  const used = new Set(session.used[st.key] || []);
+  let available = pools[st.key].filter(c=>!used.has(c.id) && !oldIds.has(c.id));
+  if(available.length < 3) available = pools[st.key].filter(c=>!used.has(c.id));
+  if(available.length < 3) available = pools[st.key].slice();
+  current.hand = shuffle(available).slice(0,3);
+  updateUI();
+  saveSession();
+}
+
+function randomPick(){
+  if(!current || !current.hand.length) return;
+  chooseCard(sample(current.hand));
+}
+
+function chooseCard(card){
+  const st = currentStage();
+  current.picks[st.key]=card;
+  if(!session.used[st.key].includes(card.id)) session.used[st.key].push(card.id);
+  applyMods(card.mods);
+  current.stageIndex++;
+  if(current.stageIndex >= stages.length){
+    finishCharacter();
+  }else{
+    dealHand();
+    updateUI();
+    saveSession();
+  }
+}
+
+function applyMods(mods){
+  Object.keys(current.stats).forEach(k=>{
+    current.stats[k]=clamp((current.stats[k]||5)+(mods[k]||0),1,10);
+  });
+}
+function clamp(n,min,max){return Math.max(min,Math.min(max,n));}
+function sample(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function finishCharacter(){
+  if(!session || !current) return;
+  current.actorName=$("actorName").value;
+  current.charName=$("charName").value || current.charName;
+  current.memo=$("freeMemo").value;
+  session.characters.push(JSON.parse(JSON.stringify(current)));
+  current = null;
+  if(session.characters.length < session.count){
+    startCharacter();
+    toast("次の配役へ");
+  }else{
+    saveSession();
+    updateUI();
+    renderCast();
+    document.querySelector('[data-tab="cast"]').click();
+    toast("全員分完成");
+  }
+}
+
+function updateUI(){
+  if(!session){
+    $("stageTitle").textContent="セッション開始";
+    $("stageHelp").textContent="人数を選んで開始してください。";
+    $("charNoView").textContent="-";
+    $("stageNoView").textContent="-";
+    $("rerollView").textContent="-";
+    $("doneView").textContent="0";
+    $("progressBar").style.width="0%";
+    $("hand").innerHTML=`<div class="notice" style="grid-column:1/-1">人数を選んで開始してください。</div>`;
+    $("rerollBtn").disabled=true;
+    $("randomPickBtn").disabled=true;
+    $("finishNowBtn").disabled=true;
+    $("copyCurrentBtn").disabled=true;
+    $("saveDraftBtn").disabled=true;
+    $("sheetView").textContent="まだ配役は作成されていません。";
+    $("currentStats").innerHTML="";
+    return;
+  }
+  $("doneView").textContent=session.characters.length;
+  if(!current){
+    $("stageTitle").textContent="完成";
+    $("stageHelp").textContent="配役一覧を確認してください。";
+    $("charNoView").textContent=`${session.characters.length}/${session.count}`;
+    $("stageNoView").textContent="-";
+    $("rerollView").textContent="-";
+    $("progressBar").style.width="100%";
+    $("hand").innerHTML=`<div class="notice" style="grid-column:1/-1">全員分の配役が完成しました。</div>`;
+    $("rerollBtn").disabled=true;
+    $("randomPickBtn").disabled=true;
+    $("finishNowBtn").disabled=true;
+    $("copyCurrentBtn").disabled=true;
+    $("saveDraftBtn").disabled=false;
+    return;
+  }
+  const st = currentStage();
+  $("stageTitle").textContent=st.label;
+  $("stageHelp").textContent=st.help;
+  $("charNoView").textContent=`${current.no}/${session.count}`;
+  $("stageNoView").textContent=`${current.stageIndex+1}/${stages.length}`;
+  $("rerollView").textContent=current.rerolls;
+  const totalSteps = session.count * stages.length;
+  const doneSteps = session.characters.length * stages.length + current.stageIndex;
+  $("progressBar").style.width=`${Math.round(doneSteps/totalSteps*100)}%`;
+
+  $("rerollBtn").disabled=current.rerolls<=0;
+  $("randomPickBtn").disabled=false;
+  $("finishNowBtn").disabled=Object.keys(current.picks).length < stages.length;
+  $("copyCurrentBtn").disabled=false;
+  $("saveDraftBtn").disabled=false;
+
+  renderHand();
+  renderStats("currentStats", current.stats);
+  updateSheet();
+}
+
+function renderHand(){
+  const st = currentStage();
+  $("hand").innerHTML = current.hand.map((card,i)=>`
+    <div class="card">
+      <div class="type">${escapeHtml(st.label)}</div>
+      <h3>${escapeHtml(card.title)}</h3>
+      <p>${escapeHtml(card.text)}</p>
+      <p class="small"><strong>演じ方：</strong>${escapeHtml(card.tip)}</p>
+      <div class="tagrow">${card.tags.map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>
+      <button class="primary" data-index="${i}">採用する</button>
+    </div>
+  `).join("");
+  document.querySelectorAll("#hand button[data-index]").forEach(btn=>{
+    btn.addEventListener("click",()=>chooseCard(current.hand[Number(btn.dataset.index)]));
+  });
+}
+
+function renderStats(id, stats){
+  const labels = {lead:"主導性",empathy:"共感性",tension:"緊張感",flex:"柔軟性",warm:"親しみ",quirk:"クセ"};
+  $(id).innerHTML = Object.keys(labels).map(k=>`
+    <div class="statbar">
+      <span>${labels[k]}</span>
+      <div class="bar"><div style="width:${stats[k]*10}%"></div></div>
+      <span>${stats[k]}</span>
+    </div>
+  `).join("");
+}
+
+function updateSheet(){
+  if(!current) return;
+  current.actorName=$("actorName").value;
+  current.charName=$("charName").value || current.charName;
+  current.memo=$("freeMemo").value;
+  $("sheetView").textContent = sheetFor(current);
+}
+
+function pickTitle(ch,key){return ch?.picks?.[key]?.title || "未定";}
+function pickText(ch,key){return ch?.picks?.[key]?.text || "";}
+function pickTip(ch,key){return ch?.picks?.[key]?.tip || "";}
+function allTags(ch){
+  const tags=[];
+  stages.forEach(s=>(ch.picks[s.key]?.tags||[]).forEach(t=>{if(!tags.includes(t))tags.push(t)}));
+  return tags;
+}
+
+function sheetFor(ch){
+  if(!ch) return "";
+  const line = `${pickTitle(ch,"face")}な${pickTitle(ch,"role")}。${pickTitle(ch,"want")}が、${pickTitle(ch,"fear")}。`;
+  const tips = stages.map(s=>`・${s.label}：${pickTitle(ch,s.key)} / ${pickTip(ch,s.key)}`).join("\n");
+  return [
+    "```",
+    "【即興劇 配役シート】",
+    `演者名：${ch.actorName || "未定"}`,
+    `キャラクター名：${ch.charName || "未定"}`,
+    "",
+    `一言で：${line}`,
+    "",
+    `劇中ポジション：${pickTitle(ch,"role")} - ${pickText(ch,"role")}`,
+    `第一印象：${pickTitle(ch,"face")} - ${pickText(ch,"face")}`,
+    `本当に欲しいもの：${pickTitle(ch,"want")} - ${pickText(ch,"want")}`,
+    `不安・弱さ：${pickTitle(ch,"fear")} - ${pickText(ch,"fear")}`,
+    `人との距離感：${pickTitle(ch,"relation")} - ${pickText(ch,"relation")}`,
+    `話し方：${pickTitle(ch,"speech")} - ${pickText(ch,"speech")}`,
+    `行動癖：${pickTitle(ch,"habit")} - ${pickText(ch,"habit")}`,
+    `変化のスイッチ：${pickTitle(ch,"switch")} - ${pickText(ch,"switch")}`,
+    `抱えている事情：${pickTitle(ch,"secret")} - ${pickText(ch,"secret")}`,
+    `絡み方フック：${pickTitle(ch,"hook")} - ${pickText(ch,"hook")}`,
+    "",
+    "【演じ方メモ】",
+    tips,
+    "",
+    "【演技メーター】",
+    `主導性：${ch.stats.lead}　共感性：${ch.stats.empathy}　緊張感：${ch.stats.tension}`,
+    `柔軟性：${ch.stats.flex}　親しみ：${ch.stats.warm}　クセ：${ch.stats.quirk}`,
+    "",
+    `タグ：${allTags(ch).join(" / ")}`,
+    "",
+    `自由メモ：${ch.memo || "なし"}`,
+    "```"
+  ].join("\n");
+}
+
+function renderCast(){
+  const box = $("castList");
+  if(!session || session.characters.length===0){
+    box.innerHTML=`<div class="notice">まだ完成した配役はありません。</div>`;
+    return;
+  }
+  box.innerHTML=session.characters.map((ch,i)=>`
+    <div class="cast-card">
+      <h3>${i+1}. ${escapeHtml(ch.charName || "未定")}</h3>
+      <div class="small">演者：${escapeHtml(ch.actorName || "未定")}</div>
+      <div class="small">${escapeHtml(pickTitle(ch,"face"))} / ${escapeHtml(pickTitle(ch,"role"))}</div>
+      <div class="small">欲求：${escapeHtml(pickTitle(ch,"want"))}</div>
+      <div class="small">弱さ：${escapeHtml(pickTitle(ch,"fear"))}</div>
+      <div id="castStats_${i}"></div>
+      <div class="actions">
+        <button data-act="copy" data-i="${i}">コピー</button>
+        <button data-act="view" data-i="${i}">表示</button>
+      </div>
+    </div>
+  `).join("");
+  session.characters.forEach((ch,i)=>renderStats(`castStats_${i}`, ch.stats));
+  document.querySelectorAll('[data-act="copy"]').forEach(btn=>{
+    btn.addEventListener("click",()=>copyText(sheetFor(session.characters[Number(btn.dataset.i)])));
+  });
+  document.querySelectorAll('[data-act="view"]').forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      $("sheetView").textContent=sheetFor(session.characters[Number(btn.dataset.i)]);
+      document.querySelector('[data-tab="play"]').click();
+    });
+  });
+}
+
+function copyAll(){
+  if(!session || session.characters.length===0) return toast("コピーする配役がありません");
+  copyText(session.characters.map(sheetFor).join("\n\n"));
+}
+
+function saveSession(){
+  if(!session) return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({session,current}));
+  toast("保存しました");
+}
+
+function clearSession(){
+  if(!confirm("現在のセッションを削除しますか？")) return;
+  session=null;
+  current=null;
+  localStorage.removeItem(STORAGE_KEY);
+  updateUI();
+  renderCast();
+  toast("削除しました");
+}
+
+function exportJson(){
+  $("exportBox").value = JSON.stringify({session,current},null,2);
+  toast("書き出しました");
+}
+
+function downloadJson(){
+  const json = JSON.stringify({session,current},null,2);
+  const blob = new Blob([json],{type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href=url;
+  a.download="cast_draft_session.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importJson(){
+  try{
+    const data = JSON.parse($("importBox").value || "{}");
+    session=data.session;
+    current=data.current;
+    if(current){
+      $("actorName").value=current.actorName||"";
+      $("charName").value=current.charName||"";
+      $("freeMemo").value=current.memo||"";
+    }
+    saveSession();
+    updateUI();
+    renderCast();
+    toast("読み込みました");
+  }catch(e){
+    toast("JSONを読み込めませんでした");
+  }
+}
+
+async function copyText(text){
+  try{
+    await navigator.clipboard.writeText(text);
+    toast("コピーしました");
+  }catch(e){
+    const ta=document.createElement("textarea");
+    ta.value=text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast("コピーしました");
+  }
+}
+
+function renderRules(){
+  $("rulesStageTable").innerHTML=stages.map((s,i)=>`
+    <tr><td>${i+1}</td><td>${escapeHtml(s.label)}</td><td>${escapeHtml(s.help)}</td></tr>
+  `).join("");
+}
+
+function renderCandidates(){
+  $("candidateList").innerHTML = stages.map(s=>`
+    <details>
+      <summary>${escapeHtml(s.label)}：20候補</summary>
+      <div class="candidate-list">
+        ${pools[s.key].map((c,i)=>`
+          <div class="candidate-item">
+            <strong>${i+1}. ${escapeHtml(c.title)}</strong><br>
+            <span class="small">${escapeHtml(c.text)}</span><br>
+            <span class="small">演じ方：${escapeHtml(c.tip)}</span><br>
+            <div class="tagrow">${c.tags.map(t=>`<span class="tag">${escapeHtml(t)}</span>`).join("")}</div>
+          </div>
+        `).join("")}
+      </div>
+    </details>
+  `).join("");
+}
+
+function toast(msg){
+  const t=$("toast");
+  t.textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),1300);
+}
+
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
+}
+
+renderRules();
+renderCandidates();
+updateUI();
+</script>
+</body>
+</html>
